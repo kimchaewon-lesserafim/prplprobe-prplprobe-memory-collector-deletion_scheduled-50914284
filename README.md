@@ -1,183 +1,131 @@
-# memory-module
+# Prplprobe Memory Collector
 
-[TOC]
+Prplprobe is a monitoring system designed to offer key performance indicators (KPIs) about the system (CPU, Memory, Wi-Fi, etc).
+
+## Table of Contents
+
+[[_TOC_]]
 
 ## Introduction
 
-This is the Eyes'ON memory probe which monitor infomations about memory.
+`prplprobe-memory-collector` is a service used to collect KPIs about memory. For now the following events are implemented:
+- Global
+- Leak
+- Top10
 
-## Building, installing, running and testing
+## Installation
 
-### Docker container
+### Prerequisites
 
-You could install all tools needed for testing and developing on your local machine, but it is easier to just use a pre-configured environment. Such an environment is already prepared for you as a docker container.
+The follwoing packages are required to build `prplprobe-memory-collector`:
 
-### Install Docker Engine
+- CMake
 
-Before a container can be used, a container engine is needed. The most common available container engine is `Docker`.
+### Dependencies
 
-How to install the `Docker Engine` depends on the Linux distribution you are using. 
+`prplprobe-memory-collector` relies on the following dependencies:
 
-- [Get Docker Engine - Community for Ubuntu](https://docs.docker.com/install/linux/docker-ce/ubuntu)
-- [Get Docker Engine - Community for Debian](https://docs.docker.com/install/linux/docker-ce/debian/)
-- [Get Docker Engine - Community for Fedora](https://docs.docker.com/install/linux/docker-ce/fedora/)
-- [Get Docker Engine - Community for CentOS](https://docs.docker.com/install/linux/docker-ce/centos/)
+- Protobuf (https://github.com/protocolbuffers/protobuf)
+- gRPC (https://github.com/grpc/grpc)
+- libsahtrace (https://gitlab.com/prpl-foundation/components/core/libraries/libsahtrace)
+- libprplprobe (https://gitlab.com/prpl-foundation/components/prplprobe/libprplprobe)
 
-If your distribution is not mentioned in the list above, you can look at this alternative:
+### Build from source
 
-- [Install from binaries](https://docs.docker.com/engine/install/binaries/)
+1. **Clone the repository**:
 
-Or search on the internet on how to install the docker engine for your distribution.
-
-Please read [Post-installation steps for Linux](https://docs.docker.com/engine/install/linux-postinstall/) after you installed the docker engine.
-
-
-### Fetch Container Image
-
-Once the docker engine is installed you can fetch the `eyeson-prpl` container image. The image can be fetched using the docker command: [docker pull](https://docs.docker.com/engine/reference/commandline/pull/).
-
-Fetch the image:
-
-```shell
-docker pull nexusinternal.rd.softathome.com:5000/figaro/eyeson-prpl:master
+```sh
+git clone https://gitlab.com/prpl-foundation/components/prplprobe/prplprobe-memory-collector.git
+cd prplprobe-memory-collector
 ```
 
-Once you pulled the image, you are ready to set-up your workspace and create your container.
+2. **Build the service**
 
-### Building
-
-#### Building memory-module
-
-For this tutorial we assume that the workspace directory is called `~/workspace/`
-
-1. Clone the git repository
-
-    To be able to build it, you need the source code. So open the desired target directory and clone the application.
-
-    ```bash
-    cd ~/workspace
-    git clone git@gitlab.com:soft.at.home/sah_figaro/eyeson/memory-module.git
-    ``` 
-
-2. Launch Container
-
-    To simplify docker run command, we use the script run_docker.sh.
-    You can get it here: https://gitlab.com/soft.at.home/sah0352/my_tools/-/blob/main/run_docker.sh
-
-    Start the docker:
-    ```bash
-    cd /home/$USER/workspace/memory-module
-    ./run_docker.sh nexusinternal.rd.softathome.com:5000/figaro/eyeson-prpl:master
-    ```
-
-    The name of the created container is a random sha1 hash. You can get it using `docker ps` command.
-
-    To test that the container is working correctly execute the following command:
-
-    ```bash
-    docker exec -ti <sha1> /bin/bash
-    ```
-
-    This should open a terminal in your running container. The shared workspace directory should be available.
-
-    From now, all commands provided should be executed in the container and not on your host system, unless otherwise specified.
-
-3. Build it
-
-    ```bash
-    cd /home/$USER/workspace/memory-module
-    make
-    ```
-
-### Installing
-
-#### Using make target install
-
-You can use the install target in the makefile to install the plugin
-
-```bash
-cd /home/$USER/workspace/memory-module
+```sh
+mkdir build
+cd build
+cmake ..
+make
 make install
 ```
 
-#### Using package
+## Documentation
 
-From within the container you can create packages.
+### Prerequisites
 
-```bash
-cd /home/$USER/workspace/memory-module
-make package
+The follwoing packages are required to build `prplprobe-memory-collector` documentation:
+
+- Doxygen
+- Graphviz
+
+### Build doc
+
+Both protobuf and C++ APIs documentations are generated in the same way:
+
+```sh
+cmake .. -DGEN_DOC=y
+make
+make install
 ```
 
-The packages generated are:
+## Configuration
 
-```
-/home/$USER/workspace/memory-module/memory-module-<VERSION>.tar.gz
-/home/$USER/workspace/memory-module/memory-module-<VERSION>.deb
-```
+### Build-time configuration
 
-You can copy these packages and extract/install them.
+During the build process, you can customize `prplprobe-memory-collector` by setting specific configuration options to meet your project's requirements. Below are the available build configuration options:
 
-For ubuntu or debian distributions use dpkg:
+- **`CONFIG_SAH_PRPLPROBE_MEMORY_COLLECTOR_PROC_PREFIX_PATH`**: Path where we look for /proc/ dir, this is mainly used for containers, full path searched is CONFIG_SAH_PRPLPROBE_MEMORY_COLLECTOR_PROC_PREFIX_PATH/proc/.
 
-```bash
-sudo dpkg -i /home/$USER/workspace/memory-module/memory-module-<VERSION>.deb
-```
+- **`GEN_DOC`**: Enabling this option generates documentation for `prplprobe-memory-collector`. Make sure to set this to `y` to generate documentation during the build process.
 
-### Running
+- **`COVERAGE`**: If you wish to include coverage flags and run tests with coverage analysis, enable this option by setting it to `y`.
 
-#### Running memory-module
+To configure these options during the build process, you can set them in cmake command directly or use your buildsystem options.
 
-To run memory-module you can use the init.d script:
-```bash
-/etc/init.d/memory-module start
-```
+## Run-time Configuration
 
-If you want to run it without the script, you can run the binary directly:
-```bash
-cd /usr/lib/eyeson/modules/memory-module
-./memory-module
-```
+`prplprobe-memory-collector` is configured using a JSON-formatted protobuf message in a configuration file. Below is an example of the configuration file structure:
 
-### Testing
-
-#### Run tests
-
-1. Install dependencies
-
-    No extra dependencies are needed for testing the `memory-module`.
-
-2. Run tests
-
-    You can run the tests by executing the following command.
-    
-    ```bash
-    cd /home/$USER/workspace/memory-module
-    make test
-    ```
-    
-    This last will run the unit-tests and generate the test coverage reports in one go.
-
-#### Coverage reports
-
-The coverage target will generate coverage reports using [gcov](https://gcc.gnu.org/onlinedocs/gcc/Gcov.html) and [gcovr](https://gcovr.com/en/stable/guide.html).
-
-A summary for each file (*.cc file) is printed in your console after the tests are run.
-A HTML version of the coverage reports is also generated. These reports are available in the output directory of the compiler used.
-Example: using native gcc
-The HTML coverage reports can be found at `/home/$USER/workspace/memory-module/output/coverage/report`
-
-You can easily access the reports in your browser.
-On the host:
-```bash
-cd /home/$USER/workspace/memory-module
-firefox output/coverage/report/memory-module_coverage.html
+```json
+{
+    "sahtrace_config": {
+        "sah_trace": {
+            "type": "SYSLOG",
+            "level": 200
+        },
+        "trace_zones": [
+            {
+                "name": "all",
+                "level": 200
+            }
+        ]
+    }
+}
 ```
 
-#### Tests reports
+In this example configuration, you can see the structure for specifying sahtrace configuration. Users can modify this JSON file to customize the `prplprobe-memory-collector`'s behavior according to their requirements.
 
-Test reports can be found in `/home/$USER/workspace/memory-module/output/test/report`.
-The most interesting part is in `Temporary` folder:
-- `LastTest.log` file which contains traces of the test execution.
-- `MemoryChecker.<i>.log` files contains the valgrind logs for each test in the order it was run (cf `LastTest.log`).
+## Testing
 
+### Prerequisites
+
+The follwoing packages are required to build `prplprobe-memory-collector` documentation:
+- gcovr
+- valgrind
+
+### Build and run tests
+
+```sh
+cmake .. -DCOVERAGE=y
+make
+```
+
+## License
+
+`prplprobe-memory-collector` is licensed under the [BSD-2-Clause-Patent](https://spdx.org/licenses/BSD-2-Clause-Patent.html) license.
+
+You can find a copy of the license in the [LICENSE](./LICENSE) file.
+
+Please review the license carefully before using or contributing to this project. By participating in the `prplprobe-memory-collector` community, you agree to adhere to the terms and conditions set forth in this license.
+
+For more details about the license and its implications, refer to the [full license text](https://spdx.org/licenses/BSD-2-Clause-Patent.html).

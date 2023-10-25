@@ -35,6 +35,8 @@ target_include_directories(prplprobe-memory-collector PRIVATE ${CMAKE_CURRENT_SO
 set_target_properties(prplprobe-memory-collector PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(prplprobe-memory-collector PRIVATE memory_obj)
 
+install(TARGETS prplprobe-memory-collector RUNTIME DESTINATION "usr/lib/prplprobe/collectors")
+
 # test
 if(COVERAGE)
     set(SRCDIR ${CMAKE_CURRENT_SOURCE_DIR}/src)
